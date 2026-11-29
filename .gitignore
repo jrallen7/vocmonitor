@@ -2,3 +2,5 @@ config.toml
 logs/**
 ztest/**
 msgdump.txt
+config.toml.old
+src/__pycache__
