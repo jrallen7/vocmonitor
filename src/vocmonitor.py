@@ -9,7 +9,6 @@ from time import sleep, time
 import sqlite3
 import argparse
 import board
-import digitalio
 import components
 
 
