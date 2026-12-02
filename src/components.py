@@ -1,4 +1,3 @@
-
 import adafruit_sht4x
 import adafruit_sgp40
 import adafruit_ssd1306
@@ -18,7 +17,7 @@ class TempSensor:
         print(f"SHT41: Serial Number {hex(self._sht.serial_number)}")
         if not skipinit:
             self.set_mode(adafruit_sht4x.Mode.HIGHHEAT_1S, verbose=True)
-            print( "SHT41: Doing 5 heat pulses")
+            print("SHT41: Doing 5 heat pulses")
             for _ in range(5):
                 _ = self.measure(verbose=True)
         self.set_mode(adafruit_sht4x.Mode.NOHEAT_HIGHPRECISION, verbose=True)
@@ -36,7 +35,7 @@ class TempSensor:
 
     def reset(self, verbose=False):
         if verbose:
-            print('SHT41: Resetting')
+            print("SHT41: Resetting")
         self._sht.reset()
 
 
@@ -45,7 +44,7 @@ class VocSensor:
         print("SGP40: Initializing")
         self._sgp = adafruit_sgp40.SGP40(i2cbus)
         self._vocalgorithm = VocAlgorithm()
-        #self._vocalgorithm.vocalgorithm_init()
+        # self._vocalgorithm.vocalgorithm_init()
 
         if not skipinit:
             # initial measurement just to get the sensor running
@@ -66,7 +65,7 @@ class VocSensor:
         return vocraw, vocindex, state0, state1
 
     def setalgostate(self, state0, state1):
-        print('Loading last VOC state')
+        print("Loading last VOC state")
         self._vocalgorithm.set_states(state0, state1)
 
 
@@ -77,10 +76,13 @@ class Display:
         self._enabled = True
 
         # reduce display brightness
-        self._disp.write_cmd(0xDB)
-        self._disp.write_cmd(0b0001)
-        self._disp.write_cmd(0xD9)
-        self._disp.write_cmd(0b0001 << 4 | 0b1111)
+        self._disp.write_cmd(adafruit_ssd1306.SET_VCOM_DESEL)
+        # upper 4 bits can be value 0-3
+        self._disp.write_cmd(0x0 << 4)
+        self._disp.write_cmd(adafruit_ssd1306.SET_PRECHARGE)
+        # lower 4 bits are phase 1 period: 1-15 (pixel discharge)
+        # upper 4 bits are phase 2 period: 1-15 (pixel charge)
+        self._disp.write_cmd(0x1 << 4 | 0xF)
         self._disp.contrast(2)
 
         self._image = Image.new("1", (self._disp.width, self._disp.height))
@@ -99,7 +101,6 @@ class Display:
 
         self.clear()
         print()
-
 
     @property
     def enabled(self):
@@ -136,10 +137,13 @@ class FanControl:
         self._pin.value = False
         self._enabled = False
 
-        print("Fan Init:")
+        print("Fan Init:", end="")
+        print("on...", end="")
         self.enabled = True
         sleep(1)
+        print("off...", end="")
         self.enabled = False
+        print()
 
     @property
     def enabled(self):
@@ -151,4 +155,3 @@ class FanControl:
             print(f"Changing Fan State: {en}")
             self._enabled = en
             self._pin.value = self._enabled
-

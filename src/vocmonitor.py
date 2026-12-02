@@ -7,19 +7,10 @@ import sys
 import tomllib
 from time import sleep, time
 import sqlite3
-#from sensirion_gas_index_algorithm.voc_algorithm import VocAlgorithm
 import argparse
-#import adafruit_sgp40
-#import adafruit_sht4x
-#import adafruit_ssd1306
 import board
 import digitalio
-#from adafruit_sgp40.voc_algorithm import VOCAlgorithm
-#from PIL import Image, ImageDraw, ImageFont
-
 import components
-
-
 
 
 def update(now):
@@ -48,7 +39,16 @@ def update(now):
 
     dbcur.execute(
         "INSERT INTO vocmonitor VALUES(?,?,?,?,?,?,?,?)",
-        [now.timestamp(), tempc, rh, vocraw, vocindex, vocstatemean, vocstatestd, fan.enabled],
+        [
+            now.timestamp(),
+            tempc,
+            rh,
+            vocraw,
+            vocindex,
+            vocstatemean,
+            vocstatestd,
+            fan.enabled,
+        ],
     )
     dbcon.commit()
 
@@ -88,37 +88,40 @@ if __name__ == "__main__":
 
         vocstate = None
     else:
-        timestamp_lastvocstate, vocstatemean, vocstatestd = dbcur.execute("SELECT timestamp,vocstatemean,vocstatestd FROM vocmonitor ORDER BY timestamp DESC LIMIT 1").fetchone()
+        timestamp_lastvocstate, vocstatemean, vocstatestd = dbcur.execute(
+            "SELECT timestamp,vocstatemean,vocstatestd FROM vocmonitor ORDER BY timestamp DESC LIMIT 1"
+        ).fetchone()
         print()
-        foo = (timestamp_start - timestamp_lastvocstate)/60
-        print('Last VOC state {:.1f} min ago'.format(foo))
+        foo = (timestamp_start - timestamp_lastvocstate) / 60
+        print("Last VOC state {:.1f} min ago".format(foo))
         if foo < 10:
-            print('Loading state from database')
+            print("Loading state from database")
             vocstate = (vocstatemean, vocstatestd)
             vocsensor.setalgostate(vocstatemean, vocstatestd)
         else:
-            print('VOC Algorithm starting fresh')
-
+            print("VOC Algorithm starting fresh")
 
     try:
         while True:
             tpreupdate = time()
-            update(datetime.datetime.now(tz=ZoneInfo('America/Chicago')))
+            update(datetime.datetime.now(tz=ZoneInfo("America/Chicago")))
             tpostupdate = time()
 
             dtime = 1.0 - 0.0002 - (tpostupdate - tpreupdate)
-            print(f"{dtime:0.3f}")
+            # print(f"{dtime:0.3f}")
             if dtime > 0:
                 sleep(dtime)
-    except KeyboardInterrupt:
+    except:
         pass
     finally:
         print("\nShutting down...")
         print("Pruning database...")
-        dbcur.execute('DELETE FROM vocmonitor WHERE timestamp < (unixepoch()-30*24*60*60)')
+        dbcur.execute(
+            "DELETE FROM vocmonitor WHERE timestamp < (unixepoch()-30*24*60*60)"
+        )
         dbcon.commit()
-        dbcur.execute('VACUUM')
-        dbcur.execute('ANALYZE')
+        dbcur.execute("VACUUM")
+        dbcur.execute("ANALYZE")
         print("Closing database")
         dbcon.commit()
         dbcon.close()
