@@ -74,33 +74,20 @@ class Display:
         print("Display: Initializing...", end="")
         self._disp = adafruit_ssd1306.SSD1306_I2C(128, 32, i2c)
         self._enabled = True
+        self._font = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+        self._fontobjects = {}
+        self._image = Image.new("1", (self._disp.width, self._disp.height))
+        self._draw = ImageDraw.Draw(self._image)
 
-        # reduce display brightness
-
+        # REDUCE DISPLAY BRIGHTNESS
         self._disp.write_cmd(adafruit_ssd1306.SET_VCOM_DESEL)
         self._disp.write_cmd(0x0 << 4)
         #    upper 4 bits can be value 0-3
-
         self._disp.write_cmd(adafruit_ssd1306.SET_PRECHARGE)
         self._disp.write_cmd(0x1 << 4 | 0xF)
-        #     upper 4 bits are phase 2 period: 1-15 (pixel charge)
-        #     lower 4 bits are phase 1 period: 1-15 (pixel discharge)
-
+        #    upper 4 bits are phase 2 period: 1-15 (pixel charge)
+        #    lower 4 bits are phase 1 period: 1-15 (pixel discharge)
         self._disp.contrast(2)
-
-        self._image = Image.new("1", (self._disp.width, self._disp.height))
-        self._draw = ImageDraw.Draw(self._image)
-        self._fonts = {
-            12: ImageFont.truetype(
-                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 12
-            ),
-            16: ImageFont.truetype(
-                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 16
-            ),
-            14: ImageFont.truetype(
-                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 14
-            ),
-        }
 
         self.clear()
         print()
@@ -116,21 +103,27 @@ class Display:
             if not self._enabled:
                 self.clear()
 
+    def getfont(self, size):
+        if size not in self._fontobjects:
+            self._fontobjects[size] = ImageFont.truetype(self._font, size)
+        return self._fontobjects[size]
+
     def clear_buffer(self):
         self._draw.rectangle(
             (0, 0, self._disp.width, self._disp.height), outline=0, fill=0
         )
 
     def update(self):
-        self._disp.image(self._image)
-        self._disp.show()
+        if self.enabled:
+            self._disp.image(self._image)
+            self._disp.show()
 
     def clear(self):
         self.clear_buffer()
         self.update()
 
     def add_text(self, xypos, text, fontsize):
-        self._draw.text(xypos, text, font=self._fonts[fontsize], fill=255)
+        self._draw.text(xypos, text, font=self.getfont(fontsize), fill=255)
 
 
 class FanControl:
