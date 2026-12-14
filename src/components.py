@@ -76,13 +76,16 @@ class Display:
         self._enabled = True
 
         # reduce display brightness
+
         self._disp.write_cmd(adafruit_ssd1306.SET_VCOM_DESEL)
-        # upper 4 bits can be value 0-3
         self._disp.write_cmd(0x0 << 4)
+        #    upper 4 bits can be value 0-3
+
         self._disp.write_cmd(adafruit_ssd1306.SET_PRECHARGE)
-        # lower 4 bits are phase 1 period: 1-15 (pixel discharge)
-        # upper 4 bits are phase 2 period: 1-15 (pixel charge)
         self._disp.write_cmd(0x1 << 4 | 0xF)
+        #     upper 4 bits are phase 2 period: 1-15 (pixel charge)
+        #     lower 4 bits are phase 1 period: 1-15 (pixel discharge)
+
         self._disp.contrast(2)
 
         self._image = Image.new("1", (self._disp.width, self._disp.height))

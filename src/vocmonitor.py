@@ -10,6 +10,7 @@ import sqlite3
 import argparse
 import board
 import components
+import logging
 
 
 def update(now):
@@ -82,13 +83,23 @@ if __name__ == "__main__":
         print("Reinitializing VOC table")
         dbcur.execute("DROP TABLE IF EXISTS vocmonitor")
         dbcur.execute(
-            "CREATE TABLE vocmonitor(timestamp REAL, temp REAL, rh REAL, vocraw INTEGER, vocindex INTEGER, vocstatemean INTEGER, vocstatestd INTEGER, filter INTEGER)"
+            "CREATE TABLE vocmonitor("
+            "timestamp REAL, "
+            "temp REAL, "
+            "rh REAL, "
+            "vocraw INTEGER, "
+            "vocindex INTEGER, "
+            "vocstatemean INTEGER, "
+            "vocstatestd INTEGER, "
+            "filter INTEGER"
+            ")"
         )
 
         vocstate = None
     else:
         timestamp_lastvocstate, vocstatemean, vocstatestd = dbcur.execute(
-            "SELECT timestamp,vocstatemean,vocstatestd FROM vocmonitor ORDER BY timestamp DESC LIMIT 1"
+            "SELECT timestamp,vocstatemean,vocstatestd FROM vocmonitor "
+            "ORDER BY timestamp DESC LIMIT 1"
         ).fetchone()
         print()
         foo = (timestamp_start - timestamp_lastvocstate) / 60
@@ -110,7 +121,8 @@ if __name__ == "__main__":
             # print(f"{dtime:0.3f}")
             if dtime > 0:
                 sleep(dtime)
-    except:
+    except Exception as ex:
+        # logging.error('
         pass
     finally:
         print("\nShutting down...")
